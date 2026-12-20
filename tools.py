@@ -55,6 +55,14 @@ def points(goals_for, goals_against):
     return 0
 
 
+def average_of_last_5(points_list):
+    """The average points of the last 5 matches in the list. Empty list (no match played yet) -> START_FORM."""
+    last_5 = points_list[-5:]              # the last 5 elements (fewer at the start of the season)
+    if len(last_5) == 0:
+        return START_FORM
+    return sum(last_5) / len(last_5)
+
+
 def add_form(data):
     """Add home_form and away_form: the average points of each team in its LAST 5 matches BEFORE this match.
 
@@ -74,8 +82,8 @@ def add_form(data):
         away_list = last_points.get(away_key, [])
 
         # 1. the form BEFORE the match: the mean of the last 5 matches (or START_FORM if the team has not played yet)
-        home_form.append(sum(home_list[-5:]) / len(home_list[-5:]) if home_list else START_FORM)
-        away_form.append(sum(away_list[-5:]) / len(away_list[-5:]) if away_list else START_FORM)
+        home_form.append(average_of_last_5(home_list))
+        away_form.append(average_of_last_5(away_list))
 
         # 2. only now: add the result of THIS match for both teams
         last_points[home_key] = home_list + [points(match["home_goals"], match["away_goals"])]

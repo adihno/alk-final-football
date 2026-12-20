@@ -128,6 +128,17 @@ paired = stats.ttest_rel(data["home_goals"], data["away_goals"])
 season_table = pd.crosstab(data["season"], data["home_win"])      # rows: seasons, columns: home win no / yes
 by_season = stats.chi2_contingency(season_table)
 
+# the answers in one plain sentence: p < 0.05 -> we reject H0
+if paired.pvalue < 0.05:
+    goals_answer = "Home teams score significantly more goals."
+else:
+    goals_answer = "We cannot say that home teams score more goals."
+if by_season.pvalue < 0.05:
+    season_answer = "The home advantage really changes from season to season."
+else:
+    season_answer = "The differences between the seasons could be chance - one season is only 380 matches."
+season_list = ", ".join(f"{s} {v:.1f} %" for s, v in home_wins.items())    # "2021/22 42.9 %, 2022/23 48.4 %, ..."
+
 st.markdown(f"""
 **Test 1 - chi-square.** H₀: home wins, draws and away wins are equally likely (1/3 each).
 Counts: H = {counts['H']}, D = {counts['D']}, A = {counts['A']}. p-value = **{chi.pvalue:.2g}**.
@@ -136,11 +147,11 @@ Counts: H = {counts['H']}, D = {counts['D']}, A = {counts['A']}. p-value = **{ch
 **Test 2 - paired t-test** (the home and the away goals of the SAME match belong together).
 H₀: on average home teams score as many goals as away teams.
 Home: {data['home_goals'].mean():.2f} goals, away: {data['away_goals'].mean():.2f} goals per match. p-value = **{paired.pvalue:.2g}**.
-→ {'Home teams score significantly more goals.' if paired.pvalue < 0.05 else 'We cannot say that home teams score more goals.'}
+→ {goals_answer}
 
 **Test 3 - chi-square, the seasons.** H₀: the share of home wins is the same in every season.
-Home wins per season: {', '.join(f"{s} {v:.1f} %" for s, v in home_wins.items())}. p-value = **{by_season.pvalue:.3f}**.
-→ {'The home advantage really changes from season to season.' if by_season.pvalue < 0.05 else 'The differences between the seasons could be chance - one season is only 380 matches.'}
+Home wins per season: {season_list}. p-value = **{by_season.pvalue:.3f}**.
+→ {season_answer}
 """)
 
 # ---------------------------------------------------------------- 4. our model (2 min)
@@ -153,39 +164,55 @@ st.markdown(f"""
 **Never** shots or cards: they are only known **after** the match.
 """)
 
-rows = [{"model": "baseline: always the most common answer",
-         "accuracy on the test season": accuracy_score(test[TARGET], baseline.predict(test[["p_home"]]))}]
+# the accuracy of every model on the test season, computed ONCE and used in the table and in the text below
+# (the DummyClassifier ignores its input column - it always answers the most common class of the training data)
+acc_baseline = accuracy_score(test[TARGET], baseline.predict(test[["p_home"]]))
+acc = {}
 for name, features in FEATURE_SETS.items():
-    rows.append({"model": f"logistic regression: {name}",
-                 "accuracy on the test season": accuracy_score(test[TARGET], models[name].predict(test[features]))})
+    acc[name] = accuracy_score(test[TARGET], models[name].predict(test[features]))
 bookmaker_guess = (test["p_home"] > 0.5).astype(int)              # the bookmaker's favourite: home win if p_home > 50 %
-rows.append({"model": "the bookmaker: home win if p_home > 50 %",
-             "accuracy on the test season": accuracy_score(test[TARGET], bookmaker_guess)})
+acc_bookmaker = accuracy_score(test[TARGET], bookmaker_guess)
+
+rows = [{"model": "baseline: always the most common answer", "accuracy on the test season": acc_baseline}]
+for name in FEATURE_SETS:
+    rows.append({"model": f"logistic regression: {name}", "accuracy on the test season": acc[name]})
+rows.append({"model": "the bookmaker: home win if p_home > 50 %", "accuracy on the test season": acc_bookmaker})
 table = pd.DataFrame(rows)
 table["accuracy on the test season"] = (table["accuracy on the test season"] * 100).round(1).astype(str) + " %"
 st.table(table)
 
 # can we make money? we bet 1 £ on a home win whenever our model thinks the home team is 5 points more likely
-# to win than the bookmaker thinks ("a value bet")
+# to win than the bookmaker thinks ("a value bet").
+# We use the "odds + form" model: the "odds only" model only repeats the bookmaker, so only the form can find "value".
 best = models["odds + form"]
 p_model = best.predict_proba(test[FEATURE_SETS["odds + form"]])[:, 1]         # column 1 = the probability of "home win"
-bets = test[p_model > test["p_home"] + 0.05]
-profit = ((bets["odds_home"] - 1) * bets["home_win"] - (1 - bets["home_win"])).sum()   # win: odds - 1, lose: -1
+bets = test[p_model > test["p_home"] + 0.05]                                    # the matches where we bet
+winnings = ((bets["odds_home"] - 1) * bets["home_win"]).sum()    # a won bet (home_win = 1) pays odds - 1
+losses = (1 - bets["home_win"]).sum()                            # a lost bet (home_win = 0) costs our 1 £
+profit = winnings - losses
 c1, c2, c3 = st.columns(3)
 c1.metric("Value bets in the test season", len(bets))
 c2.metric("Profit (1 £ per bet)", f"{profit:+.1f} £")
 c3.metric("Return per bet", f"{profit / len(bets):+.1%}" if len(bets) else "-")
-acc = {name: accuracy_score(test[TARGET], models[name].predict(test[features])) for name, features in FEATURE_SETS.items()}
-acc_bookmaker = accuracy_score(test[TARGET], bookmaker_guess)
+
+# the sentences for the text below
+form_change = abs(acc["odds + form"] - acc["odds only"]) * 100           # in percentage points
+if acc["odds + form"] > acc["odds only"]:
+    form_sentence = f"helps by\n  {form_change:.1f} points "
+else:
+    form_sentence = f"does not help - it is even\n  {form_change:.1f} points worse"
+if profit < 0:
+    betting_sentence = "We lost money"
+else:
+    betting_sentence = "We won a little, but with so few bets this can be luck"
 st.markdown(f"""
 **Accuracy** = the share of matches where the model said the right thing (home win yes / no).
 The baseline always gives the most common answer of the training seasons - every model must beat it.
 - The odds alone: **{acc['odds only']:.1%}**, the form alone: **{acc['form only']:.1%}** → the odds know more than the form.
-- Odds + form: **{acc['odds + form']:.1%}** → adding the form {"helps by" if acc['odds + form'] > acc['odds only'] else "does not help - it is even"}
-  {abs(acc['odds + form'] - acc['odds only']) * 100:.1f} points {"" if acc['odds + form'] > acc['odds only'] else "worse"}: the bookmaker already knows the form.
+- Odds + form: **{acc['odds + form']:.1%}** → adding the form {form_sentence}: the bookmaker already knows the form.
 - The bookmaker's favourite (home win if p_home > 50 %): **{acc_bookmaker:.1%}** - our best model is not clearly better.
 - **Betting:** {len(bets)} "value bets" (our model more optimistic than the bookmaker by 5+ points): profit **{profit:+.1f} £**.
-  {"We lost money" if profit < 0 else "We won a little, but with so few bets this can be luck"}: the bookmaker keeps a margin of about
+  {betting_sentence}: the bookmaker keeps a margin of about
   {data['margin'].mean():.0%} on every bet, and our model knows nothing that he does not know.
 """)
 
@@ -247,7 +274,7 @@ st.markdown(f"""
 - **Limitations of our model:** the form is a rough number (the last 5 matches, all opponents count the same);
   no injuries, no transfers, no information about the players.
 - **What surprised us:** the form of the teams alone is hardly better than always saying "no home win"
-  ({acc['form only']:.1%} vs {accuracy_score(test[TARGET], baseline.predict(test[["p_home"]])):.1%}), and the newest season had the fewest home wins
+  ({acc['form only']:.1%} vs {acc_baseline:.1%}), and the newest season had the fewest home wins
   ({home_wins.iloc[-1]:.1f} %).
 - **What the AI got wrong (and how we noticed):** the AI wrote our Keras notebook for TensorFlow, but TensorFlow does not work on Python 3.14 - we noticed it when the first cell crashed with "No module named 'tensorflow'", and we switched Keras to the PyTorch backend (one line before "import keras").
 - **With more time we would:** add more leagues and seasons, use the odds of several bookmakers, and test the betting rule on many seasons.
