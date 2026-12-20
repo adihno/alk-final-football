@@ -48,7 +48,7 @@ better than the bookmakers' odds?
 
 ## I. Our Keras network (`keras_part.ipynb`)
 - `Dense(16, relu) → Dropout(0.2) → Dense(8, relu) → Dense(1, sigmoid)`, loss `binary_crossentropy`, 100 epochs, the same inputs (odds + form, scaled with `StandardScaler`) and the **same season split** as part F.
-- Test accuracy **66.8 %** vs **66.3 %** for the logistic regression: practically equal (one standard error ≈ 2.4 points). The learning curve shows no overfitting (the validation loss stays flat). With 3 inputs a straight line is enough, so we prefer the simpler, explainable logistic regression.
+- Test accuracy **66.8 %** vs **67.9 %** for our best scikit-learn model (logistic regression, odds only) and 66.3 % for the logistic regression with the same inputs (odds + form): practically equal (one standard error ≈ 2.4 points). The learning curve shows no overfitting (the validation loss stays flat). With 3 inputs a straight line is enough, so we prefer the simpler, explainable logistic regression.
 - Keras runs on the PyTorch backend (TensorFlow does not install on Python 3.14). The notebook saves `results/keras_learning_curve.png`, `results/keras_results.json` and `results/keras_model.keras`; the website only shows them.
 
 ## The files

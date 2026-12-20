@@ -2,9 +2,9 @@
   "metric": "accuracy",
   "lower_is_better": false,
   "keras_score": 0.6684,
-  "sklearn_score": 0.6632,
-  "sklearn_model": "Logistic regression (odds + form)",
+  "sklearn_score": 0.6789,
+  "sklearn_model": "Logistic regression (odds only)",
   "network": "Dense 16 relu -> Dropout 0.2 -> Dense 8 relu -> Dense 1 sigmoid",
   "epochs": 100,
-  "comment": "The network (66.8%) and the logistic regression (66.3%) are practically equal: with only 3 inputs there is not much for a network to learn that a straight line can't."
+  "comment": "The network (66.8%) and the logistic regression (67.9%) are practically equal: one standard error on 380 matches is about 2.4 points, and with only 3 inputs there is not much for a network to learn that a straight line can't."
 }
