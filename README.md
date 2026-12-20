@@ -46,4 +46,4 @@ Run locally: `pip install -r requirements.txt`, then `streamlit run app.py`.
 |---|---|
 | Adrian | Website (app.py), data cleaning and the form calculation (tools.py), statistical tests |
 | Katarzyna | Data: downloading and checking the 4 seasons, charts |
-| Mateusz |  |
+| Mateusz | Models:logistic regression, the baseline, the Keras network (keras_part.ipynb) |
