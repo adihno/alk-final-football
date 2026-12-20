@@ -30,6 +30,27 @@ better than the bookmakers' odds?
    the bookmaker's margin), and the **form** of both teams = the average points in their last 5 matches **before** the match.
 6. We never use information from after the match (shots, cards, half-time score) to predict that match.
 
+## F. Our model (`app.py`, section 4)
+- **Task:** predict "home win: yes / no" **before** the match (logistic regression → a probability 0-1).
+- **Split by time, not at random:** train = 2021/22-2023/24 (1,140 matches), test = 2024/25 (380 matches). This is how the model would really be used: learn from the past, predict the future. A random split would mix matches of the same season into train and test.
+- **Baseline:** `DummyClassifier(strategy="most_frequent")` = always "no home win" → **59.2 %**. Every model must beat it.
+- **Metric:** accuracy = the share of matches where the model is right.
+
+| Model (test season 2024/25) | Accuracy |
+|---|---|
+| baseline: always "no home win" | 59.2 % |
+| logistic regression: form only | 59.5 % |
+| logistic regression: odds only | 67.9 % |
+| logistic regression: odds + form | 66.3 % |
+| the bookmaker's favourite (p_home > 50 %) | 67.6 % |
+
+→ The odds contain almost everything; the form adds nothing the bookmaker does not know. We do **not** beat the bookmaker (our hypothesis 3).
+
+## I. Our Keras network (`keras_part.ipynb`)
+- `Dense(16, relu) → Dropout(0.2) → Dense(8, relu) → Dense(1, sigmoid)`, loss `binary_crossentropy`, 100 epochs, the same inputs (odds + form, scaled with `StandardScaler`) and the **same season split** as part F.
+- Test accuracy **66.8 %** vs **66.3 %** for the logistic regression: practically equal (one standard error ≈ 2.4 points). The learning curve shows no overfitting (the validation loss stays flat). With 3 inputs a straight line is enough, so we prefer the simpler, explainable logistic regression.
+- Keras runs on the PyTorch backend (TensorFlow does not install on Python 3.14). The notebook saves `results/keras_learning_curve.png`, `results/keras_results.json` and `results/keras_model.keras`; the website only shows them.
+
 ## The files
 | File | What it is |
 |---|---|
