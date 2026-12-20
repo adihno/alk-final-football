@@ -44,6 +44,6 @@ Run locally: `pip install -r requirements.txt`, then `streamlit run app.py`.
 ## Who did what
 | Name | Contribution |
 |---|---|
-| Adrian |  |
+| Adrian | Website (app.py), data cleaning and the form calculation (tools.py), statistical tests |
 | Katarzyna |  |
 | Mateusz |  |
