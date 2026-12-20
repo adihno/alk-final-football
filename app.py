@@ -246,6 +246,6 @@ st.markdown(f"""
 - **What surprised us:** the form of the teams alone is hardly better than always saying "no home win"
   ({acc['form only']:.1%} vs {accuracy_score(test[TARGET], baseline.predict(test[["p_home"]])):.1%}), and the newest season had the fewest home wins
   ({home_wins.iloc[-1]:.1f} %).
-- **What the AI got wrong (and how we noticed):** TODO - one real moment from our work
+- - **What the AI got wrong (and how we noticed):** the AI wrote our Keras notebook for TensorFlow, but TensorFlow does not work on Python 3.14 - we noticed it when the first cell crashed with "No module named 'tensorflow'", and we switched Keras to the PyTorch backend (one line before "import keras").
 - **With more time we would:** add more leagues and seasons, use the odds of several bookmakers, and test the betting rule on many seasons.
 """)
