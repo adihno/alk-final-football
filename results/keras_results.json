@@ -1,0 +1,10 @@
+{
+  "metric": "accuracy",
+  "lower_is_better": false,
+  "keras_score": 0.6684,
+  "sklearn_score": 0.6632,
+  "sklearn_model": "Logistic regression (odds + form)",
+  "network": "Dense 16 relu -> Dropout 0.2 -> Dense 8 relu -> Dense 1 sigmoid",
+  "epochs": 100,
+  "comment": "The network (66.8%) and the logistic regression (66.3%) are practically equal: with only 3 inputs there is not much for a network to learn that a straight line can't."
+}
