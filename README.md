@@ -2,7 +2,7 @@
 
 Final project · Introduction to Python and Machine Learning · Kozminski University · **Team 5** (Topic 9)
 
-🌐 **Website:** TODO: [https://....streamlit.app](https://football-home-advantage.streamlit.app/)
+🌐 **Website:** [football-home-advantage.streamlit.app](https://football-home-advantage.streamlit.app/)
 
 ## A. Our question and our hypothesis
 **Question:** Do home teams in the Premier League win more often than away teams? Can a simple model predict a home win
@@ -46,4 +46,4 @@ Run locally: `pip install -r requirements.txt`, then `streamlit run app.py`.
 |---|---|
 | Adrian | Website (app.py), data cleaning and the form calculation (tools.py), statistical tests |
 | Katarzyna | Data: downloading and checking the 4 seasons, charts |
-| Mateusz | Models:logistic regression, the baseline, the Keras network (keras_part.ipynb) |
+| Mateusz | Models (part F): the 3 logistic regressions (odds only, form only, odds + form), the baseline and the season split; the Keras network and its learning curve (part I, `keras_part.ipynb`) |
